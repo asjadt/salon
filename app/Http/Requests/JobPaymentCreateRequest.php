@@ -27,7 +27,7 @@ class JobPaymentCreateRequest extends FormRequest
             "booking_id" => "required|numeric",
             "garage_id" => "required|numeric",
             "payments" => "required|array",
-            "payments.*.payment_type_id" => "required|numeric",
+            "payments.*.payment_type" => "required|string",
             "payments.*.amount" => "required|numeric",
         ];
     }

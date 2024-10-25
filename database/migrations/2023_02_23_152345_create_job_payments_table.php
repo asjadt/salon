@@ -19,8 +19,8 @@ class CreateJobPaymentsTable extends Migration
             $table->unsignedBigInteger("job_id");
             $table->foreign('job_id')->references('id')->on('jobs')->onDelete('cascade');
 
-            $table->unsignedBigInteger("payment_type_id");
-            $table->foreign('payment_type_id')->references('id')->on('payment_types')->onDelete('restrict');
+            $table->string("payment_type")->nullable();
+
 
 
             $table->double("amount");
