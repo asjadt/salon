@@ -85,7 +85,7 @@ class NotificationSettingController extends Controller
                ], 401);
            }
            $request_data = $request->validated();
-
+           $request_data["business_id"] = auth()->user()->business_id;
 
           $notificationSetting = NotificationSetting::
           where([
@@ -93,11 +93,10 @@ class NotificationSettingController extends Controller
         ])
         ->first();
 
-          if (!$notificationSetting) {
-              return response()->json([
-                  "message" => "no business setting found"
-              ], 404);
-          }
+        if (!$notificationSetting) {
+            NotificationSetting::create($request_data);
+        }
+
 
               $notificationSetting->fill(collect($request_data)->only([
                 'notify_expert',
