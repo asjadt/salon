@@ -27,12 +27,12 @@ class CreatePurchaseOrdersTable extends Migration
 
             $table->string('status');
 
-            $table->double('total_amount');
+            $table->decimal('total_amount',10,2);
 
             $table->date('received_date');
 
             $table->foreignId('business_id')
-            ->constrained('businesses')
+            ->constrained('garages')
             ->onDelete('cascade');
 
             $table->unsignedBigInteger("created_by");

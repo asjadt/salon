@@ -23,7 +23,7 @@ class CreateJobPaymentsTable extends Migration
 
 
 
-            $table->double("amount");
+            $table->decimal("amount",10,2);
 
 
 
