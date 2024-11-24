@@ -97,11 +97,7 @@ class SupplierController extends Controller
                 }
 
                 $request_data = $request->validated();
-
                 $request_data["is_active"] = 1;
-
-
-
 
 
                 $request_data["created_by"] = auth()->user()->id;
@@ -656,12 +652,7 @@ class SupplierController extends Controller
                 ], 404);
             }
 
-
-
-
-
             Supplier::destroy($existingIds);
-
 
             return response()->json(["message" => "data deleted sussfully", "deleted_ids" => $existingIds], 200);
         } catch (Exception $e) {
