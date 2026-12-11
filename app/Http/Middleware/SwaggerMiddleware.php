@@ -16,14 +16,17 @@ class SwaggerMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        if(!env("SWAGGER_ENABLED")) {
+        if (!filter_var(env("SWAGGER_ENABLED", false), FILTER_VALIDATE_BOOLEAN)) {
             return redirect("/");
         }
 
-        if($request->session()->get("token") !== '12345678' && !env("SwaggerAutoLogin")) {
-            return redirect()->route("login.view");
+        $autoLogin = filter_var(env("SwaggerAutoLogin", false), FILTER_VALIDATE_BOOLEAN)
+            && app()->environment('local');
 
+        if ($request->session()->get("swagger_authenticated") !== true && !$autoLogin) {
+            return redirect()->route("login.view");
         }
+
         return $next($request);
     }
 }

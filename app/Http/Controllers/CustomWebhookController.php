@@ -13,98 +13,110 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Stripe\Event;
+use Stripe\Exception\SignatureVerificationException;
+use Stripe\Webhook;
+use UnexpectedValueException;
 
 class CustomWebhookController extends WebhookController
 {
     /**
-     * Handle a Stripe webhook call.
+     * Handle a Stripe webhook call with mandatory Stripe-Signature verification.
      *
-     * @param  Event  $event
+     * @param  Request  $request
      * @return \Symfony\Component\HttpFoundation\Response
      */
     public function handleStripeWebhook(Request $request)
     {
-        // Retrieve the event data from the request body
-        $payload = $request->all();
+        $webhookSecret = (string) (config('services.stripe.webhook_secret')
+            ?: config('cashier.webhook.secret')
+            ?: env('STRIPE_WEBHOOK_SECRET', ''));
 
-        // Log the entire payload for debugging purposes
-        Log::info('Webhook Payload: ' . json_encode($payload));
+        if ($webhookSecret === '') {
+            Log::error('Stripe webhook rejected: STRIPE_WEBHOOK_SECRET is not configured.');
+            return response()->json(['message' => 'Webhook secret not configured'], 503);
+        }
 
-        // Extract the event type
+        $signature = (string) $request->header('Stripe-Signature', '');
+        if ($signature === '') {
+            return response()->json(['message' => 'Missing Stripe-Signature header'], 400);
+        }
+
+        $rawPayload = $request->getContent();
+
+        try {
+            $verifiedEvent = Webhook::constructEvent($rawPayload, $signature, $webhookSecret);
+        } catch (UnexpectedValueException $e) {
+            Log::warning('Stripe webhook invalid payload: ' . $e->getMessage());
+            return response()->json(['message' => 'Invalid payload'], 400);
+        } catch (SignatureVerificationException $e) {
+            Log::warning('Stripe webhook signature verification failed: ' . $e->getMessage());
+            return response()->json(['message' => 'Invalid signature'], 400);
+        }
+
+        $payload = $verifiedEvent->toArray();
         $eventType = $payload['type'] ?? null;
 
-        // Log the event type
-        Log::info('Event Type: ' . $eventType);
+        Log::info('Verified Stripe Webhook Event: ' . $eventType, [
+            'event_id' => $payload['id'] ?? null,
+        ]);
 
-        // Handle the event based on its type
-        if ($eventType === 'checkout.session.completed') {
-            // return response()->json($payload['data']['object'],409);
+        if ($eventType === 'checkout.session.completed' && isset($payload['data']['object'])) {
             $this->handleChargeSucceeded($payload['data']['object']);
-
-        }
-         // Check if it's a refund event
-    if ($eventType == 'charge.refunded') {
-        $event = $request->getContent();
-    $eventJson = json_decode($event);
-        $charge = $eventJson->data->object;
-
-        // Update your booking or order status based on the refund
-        $booking = Booking::where('payment_intent', $charge->payment_intent)->first();
-        if ($booking) {
-            $booking->payment_status = 'refunded';
-            $booking->save();
-
-            JobPayment::where([
-                "booking_id" => $booking->id,
-
-            ])
-            ->delete();
         }
 
-        return response()->json(['status' => 'Refund handled'], 200);
-    }
+        if ($eventType === 'charge.refunded' && isset($payload['data']['object'])) {
+            $charge = $payload['data']['object'];
+            $paymentIntent = $charge['payment_intent'] ?? null;
 
-        // Return a response to Stripe to acknowledge receipt of the webhook
+            if (!empty($paymentIntent)) {
+                $booking = Booking::where('payment_intent', $paymentIntent)->first();
+                if ($booking) {
+                    $booking->payment_status = 'refunded';
+                    $booking->save();
+
+                    JobPayment::where([
+                        "booking_id" => $booking->id,
+                    ])->delete();
+                }
+            }
+
+            return response()->json(['status' => 'Refund handled'], 200);
+        }
+
         return response()->json(['message' => 'Webhook received']);
     }
 
     /**
      * Handle payment succeeded webhook from Stripe.
      *
-     * @param  array  $paymentCharge
+     * @param  array  $data
      * @return void
      */
     protected function handleChargeSucceeded($data)
     {
-
-
-
-        // Extract required data from payment charge
-        $amount = $data['amount_total'] ? ($data['amount_total'] / 100) :  0;
-        $customerID = $data['customer'] ?? null;
+        $amount = !empty($data['amount_total']) ? ($data['amount_total'] / 100) : 0;
         $metadata = $data["metadata"] ?? [];
-        // Add more fields as needed
 
-        if(!empty($metadata["our_url"]) && $metadata["our_url"] != route('stripe.webhook')){
-               return;
+        if (!empty($metadata["our_url"]) && $metadata["our_url"] != route('stripe.webhook')) {
+            return;
         }
 
-
-
+        if (empty($metadata["booking_id"])) {
+            Log::warning('Stripe checkout.session.completed missing metadata.booking_id');
+            return;
+        }
 
         JobPayment::create([
             "booking_id" => $metadata["booking_id"],
             "amount" => $amount,
         ]);
 
-
-            Booking::where([
-                "id" => $metadata["booking_id"]
-            ])
-                ->update([
-                    "payment_status" => "complete",
-                    "payment_method" => "stripe"
-                ]);
+        Booking::where([
+            "id" => $metadata["booking_id"]
+        ])->update([
+            "payment_status" => "complete",
+            "payment_method" => "stripe"
+        ]);
 
 
     //     $subscription = BusinessBusinessBusinessSubscription::where('business_id', $user->business->id)

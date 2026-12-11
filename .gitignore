@@ -4,7 +4,8 @@
 /storage/*.key
 /vendor
 .env
-.env.backup
+.env.*
+!.env.example
 .phpunit.result.cache
 docker-compose.override.yml
 Homestead.json
@@ -13,3 +14,29 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+.vscode/
+
+# Database dumps, archives, backups, and error logs
+*.sql
+*.sql.gz
+*.dump
+*.sqlite
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.bak
+*.old
+error_log
+*.log
+info.txt
+.cpanel.yml
+
+# Keys and certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx

@@ -59,6 +59,7 @@ class Kernel extends HttpKernel
     protected $routeMiddleware = [
         'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
         'swagger' => \App\Http\Middleware\SwaggerMiddleware::class,
+        'setup.guard' => \App\Http\Middleware\SetupGuardMiddleware::class,
         'auth' => \App\Http\Middleware\Authenticate::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,

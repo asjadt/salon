@@ -1,0 +1,42 @@
+# Default code owners for the repository
+* @asjadt @ronymia
+
+# Sensitive governance, CI/CD, hooks, and security guard files (ronymia only)
+/.github/ @ronymia
+/.githooks/ @ronymia
+/scripts/ @ronymia
+
+# Sensitive deployment, server entrypoints, dotfiles, and dependency manifests (ronymia only)
+/.gitignore @ronymia
+/.gitattributes @ronymia
+/.htaccess @ronymia
+/public/.htaccess @ronymia
+/public/index.php @ronymia
+/server.php @ronymia
+/artisan @ronymia
+/.env* @ronymia
+/composer.json @ronymia
+/composer.lock @ronymia
+/package.json @ronymia
+/package-lock.json @ronymia
+
+# Sensitive framework bootstrap, configuration, routing, and security middleware (ronymia only)
+/bootstrap/ @ronymia
+/config/ @ronymia
+/routes/ @ronymia
+/app/Http/Kernel.php @ronymia
+/app/Http/Middleware/ @ronymia
+/app/Providers/AuthServiceProvider.php @ronymia
+/app/Providers/RouteServiceProvider.php @ronymia
+
+# Sensitive authentication, setup, webhook, role, setting, and upload handlers (ronymia only)
+/app/Http/Controllers/AuthController.php @ronymia
+/app/Http/Controllers/SetUpController.php @ronymia
+/app/Http/Controllers/SwaggerLoginController.php @ronymia
+/app/Http/Controllers/CustomWebhookController.php @ronymia
+/app/Http/Controllers/RolesController.php @ronymia
+/app/Http/Controllers/SettingController.php @ronymia
+/app/Http/Requests/ImageUploadRequest.php @ronymia
+/app/Http/Requests/ImageUploadRequestInBase64.php @ronymia
+/app/Http/Requests/MultipleImageUploadRequest.php @ronymia
+/app/Http/Requests/VideoUploadRequest.php @ronymia

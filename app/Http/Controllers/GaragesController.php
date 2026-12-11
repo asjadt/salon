@@ -8,6 +8,7 @@ use App\Http\Requests\GarageTimeFormatUpdateRequest;
 use App\Http\Requests\GarageUpdateRequest;
 use App\Http\Requests\GarageUpdateSeparateRequest;
 use App\Http\Requests\ImageUploadRequest;
+use App\Http\Requests\ImageUploadRequestInBase64;
 use App\Http\Requests\MultipleImageUploadRequest;
 use App\Http\Requests\GetIdRequest;
 use App\Http\Utils\BasicUtil;
@@ -137,32 +138,39 @@ public function createGarageImageV2(ImageUploadRequestInBase64 $request)
         try {
             $this->storeActivity($request,"");
 
-            // Decode the base64 image
+            // Decode the base64 image with strict allowlist validation
             $base64Image = $request->validated()['image'];
 
-            // Extract base64 string by removing metadata (if present)
-            if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
-                $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
-                $type = strtolower($type[1]); // Get the image extension (e.g., jpg, png, gif)
-            } else {
+            if (!preg_match('/^data:image\/(jpeg|jpg|png|gif|webp);base64,/i', $base64Image)) {
                 throw new \Exception('Invalid image format');
             }
 
-            // Decode base64 to binary
-            $base64Image = base64_decode($base64Image);
-            if ($base64Image === false) {
+            $base64Data = substr($base64Image, strpos($base64Image, ',') + 1);
+            $binaryImage = base64_decode($base64Data, true);
+            if ($binaryImage === false) {
                 throw new \Exception('Base64 decode failed');
             }
 
-            // Generate new file name
-            $new_file_name = time() . '_' . uniqid() . '.' . $type;
+            $imageInfo = @getimagesizefromstring($binaryImage);
+            $mimeToExtension = [
+                'image/jpeg' => 'jpg',
+                'image/png'  => 'png',
+                'image/gif'  => 'gif',
+                'image/webp' => 'webp',
+            ];
+            if ($imageInfo === false || empty($imageInfo['mime']) || !isset($mimeToExtension[$imageInfo['mime']])) {
+                throw new \Exception('Invalid image content');
+            }
+
+            $extension = $mimeToExtension[$imageInfo['mime']];
+            $new_file_name = time() . '_' . uniqid('', true) . '.' . $extension;
 
             // Define the location to save the image
             $location = config("setup-config.garage_gallery_location");
 
             // Save the image to the public path
             $file_path = public_path($location) . '/' . $new_file_name;
-            file_put_contents($file_path, $base64Image);
+            file_put_contents($file_path, $binaryImage);
 
             return response()->json([
                 "image" => $new_file_name,

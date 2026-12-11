@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Block direct execution of any PHP or executable script inside public/ except index.php
+    RewriteRule ^(?!index\.php$).*\.(php[0-9]?|phtml|phar|pl|py|cgi|sh)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

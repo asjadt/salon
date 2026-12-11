@@ -121,6 +121,12 @@ return "swagger generated ...............";
 
     public function setUp(Request $request)
     {
+        $adminEmail = (string) env('SETUP_ADMIN_EMAIL', '');
+        $adminPassword = (string) env('SETUP_ADMIN_PASSWORD', '');
+        if ($adminEmail === '' || strlen($adminPassword) < 12) {
+            abort(500, 'SETUP_ADMIN_EMAIL and SETUP_ADMIN_PASSWORD (min 12 chars) must be configured in environment.');
+        }
+
         // @@@@@@@@@@@@@@@@@@@
         // clear everything
         // @@@@@@@@@@@@@@@@@@@
@@ -140,19 +146,17 @@ return "swagger generated ...............";
         // ##########################################
         // user
         // #########################################
-      $admin =  User::create([
-        'first_Name' => "super",
-        'last_Name'=> "admin",
-        'phone'=> "01771034383",
-        'address_line_1',
-        'address_line_2',
-        'country'=> "Bangladesh",
-        'city'=> "Dhaka",
-        'postcode'=> "1207",
-        'email'=> "asjadtariq@gmail.com",
-        'password'=>Hash::make("12345678@We"),
-        "email_verified_at"=>now(),
-        'is_active' => 1
+        $admin = User::create([
+            'first_Name' => "super",
+            'last_Name' => "admin",
+            'phone' => (string) env('SETUP_ADMIN_PHONE', '00000000000'),
+            'country' => "Bangladesh",
+            'city' => "Dhaka",
+            'postcode' => "1207",
+            'email' => $adminEmail,
+            'password' => Hash::make($adminPassword),
+            "email_verified_at" => now(),
+            'is_active' => 1
         ]);
         $admin->email_verified_at = now();
         $admin->save();
@@ -174,6 +178,12 @@ return "swagger generated ...............";
             }
     public function setUp2(Request $request)
     {
+        $adminEmail = (string) env('SETUP_ADMIN_EMAIL', '');
+        $adminPassword = (string) env('SETUP_ADMIN_PASSWORD', '');
+        if ($adminEmail === '' || strlen($adminPassword) < 12) {
+            abort(500, 'SETUP_ADMIN_EMAIL and SETUP_ADMIN_PASSWORD (min 12 chars) must be configured in environment.');
+        }
+
         // @@@@@@@@@@@@@@@@@@@
         // clear everything
         // @@@@@@@@@@@@@@@@@@@
@@ -189,18 +199,16 @@ return "swagger generated ...............";
         // ##########################################
         // user
         // #########################################
-      $admin =  User::create([
-        'first_Name' => "super",
-        'last_Name'=> "admin",
-        'phone'=> "01771034383",
-        'address_line_1',
-        'address_line_2',
-        'country'=> "Bangladesh",
-        'city'=> "Dhaka",
-        'postcode'=> "1207",
-        'email'=> "asjadtariq@gmail.com",
-        'password'=>Hash::make("12345678"),
-        'is_active' => 1
+        $admin = User::create([
+            'first_Name' => "super",
+            'last_Name' => "admin",
+            'phone' => (string) env('SETUP_ADMIN_PHONE', '00000000000'),
+            'country' => "Bangladesh",
+            'city' => "Dhaka",
+            'postcode' => "1207",
+            'email' => $adminEmail,
+            'password' => Hash::make($adminPassword),
+            'is_active' => 1
         ]);
 
         // ###############################
